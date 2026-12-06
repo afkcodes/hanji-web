@@ -134,9 +134,11 @@
   .hj-tabs-list[data-variant='pill'][data-fill] {
     align-self: stretch;
   }
+  /* A pill keeps round ends, even when :focus-visible would give the tab its squircle. */
   .hj-tabs-list[data-variant='pill'] .hj-tabs-tab {
     padding: 0 calc(14px * var(--hj-density));
     border-radius: var(--hj-tabs-radius, var(--hj-radius-pill));
+    corner-shape: round;
     font-size: 13.5px;
   }
   .hj-tabs-list[data-variant='pill'][data-size='sm'] .hj-tabs-tab {
