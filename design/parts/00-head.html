@@ -88,9 +88,11 @@ img,svg{ display:block }
 .ic.s16{ width:16px; height:16px } .ic.s18{ width:18px; height:18px } .ic.s24{ width:24px; height:24px } .ic.s14{ width:14px; height:14px }
 
 /* squircle: hanji draws continuous corners (smoothing .72). Where the
-   platform can, so do we; elsewhere a circular radius is the fallback. */
+   platform can, so do we; elsewhere a circular radius is the fallback.
+   Only non-pill radii take it: on a pill radius a superellipse squares
+   the round ends, so buttons and other pills stay corner-shape:round. */
 .sq{ border-radius:var(--r-md) }
-@supports (corner-shape: squircle){ .sq,.plate,.hj-btn,.hj-field,.hj-surface{ corner-shape:superellipse(1.6) } }
+@supports (corner-shape: squircle){ .sq,.plate,.hj-field,.hj-surface{ corner-shape:superellipse(1.6) } }
 
 /* ---------- type roles (hanji typeScale) ---------- */
 .t-display{ font-weight:700; font-size:34px; line-height:38px; letter-spacing:-.5px }
