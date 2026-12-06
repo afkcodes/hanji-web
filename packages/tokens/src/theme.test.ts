@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { blend, contrastRatio, deltaE, readable } from './color.ts';
 import { clashesWithDanger, tokensCss } from './css.ts';
-import { DANGER, accentNames, accents, derivePaper, papers, tintPaper } from './palette.ts';
+import {
+  DANGER,
+  accentNames,
+  accents,
+  derivePaper,
+  paperNames,
+  papers,
+  tintPaper,
+} from './palette.ts';
 import { checkThemeInput, parseTheme, themeJsonSchema } from './schema.ts';
 import { createTheme } from './theme.ts';
 
@@ -40,6 +48,40 @@ describe('preset tokens', () => {
         if (contrastRatio(dark, blend(bg, r.dark, 0.14)) < 4.5) fails.push(`${name} on ${bg}`);
     }
     expect(fails).toEqual([]);
+  });
+
+  it('every preset accent on every paper labels its fills at 4.5:1 or better', () => {
+    const fails: string[] = [];
+    for (const name of accentNames) {
+      const [onLight, onDark] = stops(declared(`[data-hj-accent="${name}"]`, '--hj-on-accent'));
+      const [fillLight, fillDark] = stops(declared(`[data-hj-accent="${name}"]`, '--hj-accent'));
+      for (const paper of paperNames) {
+        // light-dark() picks the stop by the paper's colour scheme
+        const dark = declared(`[data-hj-paper="${paper}"]`, 'color-scheme') === 'dark';
+        const [on, fill] = dark ? [onDark, fillDark] : [onLight, fillLight];
+        const ratio = contrastRatio(on, fill);
+        if (ratio < 4.5)
+          fails.push(`${name} on ${paper}: ${on} on ${fill} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+    expect(fails).toEqual([]);
+  });
+
+  it('a preset accent picks its label ink by the same rule as a custom accent', () => {
+    const preset = accentNames.map((n) => declared(`[data-hj-accent="${n}"]`, '--hj-on-accent'));
+    const custom = accentNames.map(
+      (n) => createTheme({ accent: accents[n] }).vars['--hj-on-accent'],
+    );
+    expect(preset).toEqual(custom);
+  });
+
+  it('no preset paper and accent raises a warning, with every check run on them', () => {
+    const warned = [...paperNames, 'auto' as const].flatMap((paper) =>
+      accentNames.flatMap((accent) =>
+        createTheme({ paper, accent }).warnings.map((w) => `${accent} on ${paper}: ${w.code}`),
+      ),
+    );
+    expect(warned).toEqual([]);
   });
 
   it('accents that could pass for danger hand "pending" to info', () => {

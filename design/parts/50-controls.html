@@ -737,7 +737,7 @@ html[data-motion="reduced"] .hj-slider.pending .halo{ animation:none }
 .hj-tf-reveal .ic{ transition:transform var(--dur-snappy) var(--ease-snappy) }
 .hj-tf-reveal.pop .ic{ animation:p50-pop var(--dur-snappy) var(--ease-snappy) }
 @keyframes p50-pop{ from{ transform:scale(.6) rotate(-12deg) } }
-.hj-field.is-search{ border-radius:var(--r-pill); padding-left:16px }
+.hj-field.is-search{ border-radius:var(--r-pill); corner-shape:round; padding-left:16px } /* a pill: no squircle */
 .hj-field.is-search:focus-within .hj-tf-lead{ color:var(--accent) }
 .p50-strength{ display:inline-flex; gap:3px }
 .p50-strength i{ width:14px; height:3px; border-radius:2px; background:rgba(var(--fg-rgb),.14); transition:background-color var(--dur-base) var(--ease-out) }

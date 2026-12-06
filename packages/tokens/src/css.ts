@@ -1,4 +1,4 @@
-import { contrastOn, deltaE, readable } from './color.ts';
+import { bestInkOn, deltaE, readable } from './color.ts';
 import {
   EASE_OUT_CUBIC,
   REDUCED_SPRING,
@@ -68,6 +68,14 @@ export function textRamp(
   return `light-dark(${readable(ramp.light, light, soft)}, ${readable(ramp.dark, dark, soft)})`;
 }
 
+/**
+ * Labels on accent fills: near-black or white, whichever has the higher WCAG contrast on each
+ * stop. One rule for preset and custom accents, so every preset label reads at 4.5:1.
+ */
+export function onAccentInk(ramp: AccentRamp): string {
+  return `light-dark(${bestInkOn(ramp.light)}, ${bestInkOn(ramp.dark)})`;
+}
+
 /** True when the accent would be mistaken for danger in either scheme. */
 export function clashesWithDanger(accent: AccentRamp, danger: AccentRamp = DANGER): boolean {
   return (
@@ -106,7 +114,7 @@ export function accentVars(ramp: AccentRamp): Record<`--hj-${string}`, string> {
   const clash = clashesWithDanger(ramp);
   return {
     '--hj-accent': ld(ramp),
-    '--hj-on-accent': `light-dark(${contrastOn(ramp.light)}, ${contrastOn(ramp.dark)})`,
+    '--hj-on-accent': onAccentInk(ramp),
     // the accent as text: labels on accent-soft, links — AA on the ground and the tint
     '--hj-accent-text': textRamp(ramp),
     // work in progress is the accent, unless the accent could be read as danger

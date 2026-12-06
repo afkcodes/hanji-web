@@ -5,7 +5,8 @@
  *  3. no class is defined by two components;
  *  4. no raw hex colours outside the tokens package (use --hj-* tokens);
  *  5. spacing (padding, gap, margin) in px scales with density: calc(Npx * var(--hj-density)) or --hj-space-*;
- *  6. every non-pill token radius also sets corner-shape, so hanji's continuous corner shows.
+ *  6. every non-pill token radius also sets corner-shape, so hanji's continuous corner shows;
+ *  7. a pill or circle radius never keeps that squircle: a superellipse squares its round ends.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -70,8 +71,75 @@ for (const d of readdirSync(comps, { withFileTypes: true })) {
       );
     }
   }
+  for (const e of roundPills(css)) errors.push(`${rel}: ${e}`);
   const hex = css.match(/#[0-9a-fA-F]{3,8}\b/g);
   if (hex) errors.push(`${rel}: raw colour ${[...new Set(hex)].join(', ')} — use --hj-* tokens`);
+}
+
+/** The value a rule body gives `prop`: the last declaration wins. */
+function lastValue(body: string, prop: string): string | undefined {
+  return [...body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'g'))]
+    .at(-1)?.[1]
+    ?.trim();
+}
+
+/**
+ * Rule 7. A rule that draws a pill or a circle must not leave the element with a squircle
+ * corner-shape — set in the same rule, or in another rule of the file that can match the same
+ * element (same subject, no clashing attribute value) and that the pill's radius outranks.
+ */
+function roundPills(css: string): string[] {
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m, order) => {
+    const body = m[2] ?? '';
+    const radius = lastValue(body, 'border-radius');
+    const shape = lastValue(body, 'corner-shape');
+    return (m[1] ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && !s.startsWith('@'))
+      .map((sel) => {
+        const last = sel.split(/\s*[\s>+~]\s*/).at(-1) ?? '';
+        const attrs = new Map(
+          [...last.matchAll(/\[([\w-]+)=['"]?([^'"\]]*)['"]?\]/g)].map((a) => [a[1], a[2]]),
+        );
+        const s = sel.replace(/::[\w-]+/g, ' x');
+        const weight =
+          (s.match(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/g)?.length ?? 0) * 100 +
+          (s.match(/(?:^|[\s>+~(])[a-z][\w-]*/gi)?.length ?? 0);
+        return {
+          sel,
+          subject:
+            (/^[\w.-]*?(?=[[:]|$)/.exec(last)?.[0] ?? last) + (/::[\w-]+/.exec(last)?.[0] ?? ''),
+          attrs,
+          weight,
+          order,
+          pill: radius !== undefined && /--hj-radius-pill|(?<![\d.])(50%|999px)/.test(radius),
+          radius: radius !== undefined,
+          squircle: shape !== undefined && !/^(round|inherit)$/.test(shape),
+          round: shape === 'round',
+        };
+      });
+  });
+  const out: string[] = [];
+  for (const p of rules) {
+    if (!p.pill || p.round) continue;
+    if (p.squircle) {
+      out.push(`"${p.sel}" draws a pill with a squircle corner-shape — use corner-shape: round`);
+      continue;
+    }
+    const by = rules.find(
+      (q) =>
+        q.squircle &&
+        q.subject === p.subject &&
+        ![...q.attrs].some(([k, v]) => p.attrs.has(k) && p.attrs.get(k) !== v) &&
+        (!q.radius || p.weight > q.weight || (p.weight === q.weight && p.order > q.order)),
+    );
+    if (by)
+      out.push(
+        `"${p.sel}" draws a pill, but "${by.sel}" gives it a squircle — add corner-shape: round`,
+      );
+  }
+  return out;
 }
 
 if (errors.length) {

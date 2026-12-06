@@ -13,8 +13,10 @@
     background: var(--hj-surface-2);
     vertical-align: middle;
   }
+  /* A circle, not a squircle: a superellipse on a pill radius squares the round edge. */
   .hj-artwork[data-shape='round'] {
     border-radius: var(--hj-radius-pill);
+    corner-shape: round;
   }
   /* Art is the one thing on a hanji screen allowed a shadow, so a cover reads as an object. */
   .hj-artwork[data-lift] {

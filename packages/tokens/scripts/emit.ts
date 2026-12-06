@@ -11,7 +11,7 @@ import { transform } from 'lightningcss';
 import {
   accentNames,
   accents,
-  contrastOn,
+  bestInkOn,
   dampingRatio,
   dataSeries,
   densities,
@@ -50,7 +50,7 @@ const tokens = {
   accents: Object.fromEntries(
     accentNames.map((a) => [
       a,
-      { ...accents[a], onLight: contrastOn(accents[a].light), onDark: contrastOn(accents[a].dark) },
+      { ...accents[a], onLight: bestInkOn(accents[a].light), onDark: bestInkOn(accents[a].dark) },
     ]),
   ),
   status,

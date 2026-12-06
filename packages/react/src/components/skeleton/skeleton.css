@@ -16,6 +16,7 @@
     width: 40px;
     height: calc(40px * var(--hj-density-size));
     border-radius: 50%;
+    corner-shape: round;
   }
   .hj-skeleton[data-shape='text'] {
     height: 0.72em;

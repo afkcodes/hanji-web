@@ -14,7 +14,8 @@
 /* ==========================================================================
    hanji — base. Every value here is a hanji token, or a declared proposal.
    Colour vars are written per theme by the runtime (#theme-vars) from the
-   same arithmetic as @hanji/core (blend / contrastOn / deriveAccent).
+   same arithmetic as @hanji/core (blend / deriveAccent); the label on the
+   accent is the ink with more contrast (bestInkOn), as in @hanji/tokens.
    ========================================================================== */
 :root{
   /* fallback = paper × scarlet, so the page never paints unthemed */
@@ -88,9 +89,11 @@ img,svg{ display:block }
 .ic.s16{ width:16px; height:16px } .ic.s18{ width:18px; height:18px } .ic.s24{ width:24px; height:24px } .ic.s14{ width:14px; height:14px }
 
 /* squircle: hanji draws continuous corners (smoothing .72). Where the
-   platform can, so do we; elsewhere a circular radius is the fallback. */
+   platform can, so do we; elsewhere a circular radius is the fallback.
+   Only non-pill radii take it: on a pill radius a superellipse squares
+   the round ends, so buttons and other pills stay corner-shape:round. */
 .sq{ border-radius:var(--r-md) }
-@supports (corner-shape: squircle){ .sq,.plate,.hj-btn,.hj-field,.hj-surface{ corner-shape:superellipse(1.6) } }
+@supports (corner-shape: squircle){ .sq,.plate,.hj-field,.hj-surface{ corner-shape:superellipse(1.6) } }
 
 /* ---------- type roles (hanji typeScale) ---------- */
 .t-display{ font-weight:700; font-size:34px; line-height:38px; letter-spacing:-.5px }
@@ -421,7 +424,9 @@ html[data-theme="ink"] .hj-surface, html[data-theme="charcoal"] .hj-surface,
   // WCAG relative luminance, for the contrast linter shown in Foundations
   function relLum(hex){ const {r,g,b} = parseHex(hex); const f = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(r)+.7152*f(g)+.0722*f(b); }
   function contrast(a,b){ const A = relLum(a), B = relLum(b); return (Math.max(A,B)+.05)/(Math.min(A,B)+.05); }
-  H.color = { parseHex, toHex, rgba, blend, luminance, contrastOn, contrast, rgbStr };
+  // labels on the accent: near-black or white, whichever reads better (@hanji/tokens bestInkOn)
+  function bestInkOn(hex){ return contrast(hex,'#0b0a09') >= contrast(hex,'#ffffff') ? '#0b0a09' : '#ffffff'; }
+  H.color = { parseHex, toHex, rgba, blend, luminance, contrastOn, bestInkOn, contrast, rgbStr };
 
   /* ---- themes (core/theme/themes.ts) ---- */
   const W = '#ffffff', K = '#000000';
@@ -450,7 +455,7 @@ html[data-theme="ink"] .hj-surface, html[data-theme="charcoal"] .hj-surface,
     const a = accents[accent][tone];
     const s = semantic.success[tone], w = semantic.warning[tone], inf = semantic.info[tone];
     return Object.assign({}, b, {
-      accent:a, onAccent:contrastOn(a), accentSoft:blend(b.bg, a, ACCENT_SOFT_ALPHA),
+      accent:a, onAccent:bestInkOn(a), accentSoft:blend(b.bg, a, ACCENT_SOFT_ALPHA),
       success:s, successSoft:blend(b.bg, s, .14), warning:w, warningSoft:blend(b.bg, w, .16), info:inf, infoSoft:blend(b.bg, inf, .14),
       dangerSoft:blend(b.bg, b.danger, .14), scrim:'#000000', onScrim:'#f4f2ef',
       seal: b.isDark ? '#d23a2e' : '#b5241b',
@@ -1339,7 +1344,7 @@ html.static .p20-seg i{ transform:none }
       </div>
       <dl class="spec">
         <div><dt>Ramp</dt><dd>{ dark, light } — picked by the paper</dd></div>
-        <div><dt>onAccent</dt><dd>luminance &gt; .55 ? <b>#0b0a09</b> : <b>#ffffff</b></dd></div>
+        <div><dt>onAccent</dt><dd><b>#0b0a09</b> or <b>#ffffff</b>, the higher contrast · ≥ 4.5:1</dd></div>
         <div><dt>accentSoft</dt><dd>blend(bg, accent, <b>.14</b>)</dd></div>
         <div><dt>Override</dt><dd>moving accent or bg re-derives both</dd></div>
         <div><dt>Default</dt><dd>iris in the library · scarlet on this page</dd></div>
@@ -1644,7 +1649,7 @@ html.static .p20-seg i{ transform:none }
       <div style="background:var(--accent);color:var(--on-accent)"><b>accent</b><code>${c.accent}</code></div>
       <div style="background:var(--bg);color:var(--fg)"><b style="color:var(--accent)">onAccent</b><code><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c.onAccent};box-shadow:inset 0 0 0 1px var(--line);vertical-align:-1px;margin-right:5px"></span>${c.onAccent}</code></div>
       <div style="background:var(--accent-soft);color:var(--accent)"><b>accentSoft</b><code>${c.accentSoft}</code></div>`;
-    $('#p20-formula').innerHTML = `deriveAccent(<em>'${c.accent}'</em>, <em>'${c.bg}'</em>)<br>→ luminance ${C.luminance(c.accent).toFixed(3)} ${C.luminance(c.accent) > .55 ? '&gt;' : '≤'} .55 → onAccent <em>${c.onAccent}</em><br>→ blend(bg, accent, .14) → accentSoft <em>${c.accentSoft}</em><br>→ contrast onAccent on accent <em>${C.contrast(c.onAccent, c.accent).toFixed(2)} : 1</em>`;
+    $('#p20-formula').innerHTML = `deriveAccent(<em>'${c.accent}'</em>, <em>'${c.bg}'</em>)<br>→ contrast #0b0a09 ${C.contrast('#0b0a09', c.accent).toFixed(2)} · #ffffff ${C.contrast('#ffffff', c.accent).toFixed(2)} → onAccent <em>${c.onAccent}</em><br>→ blend(bg, accent, .14) → accentSoft <em>${c.accentSoft}</em><br>→ contrast onAccent on accent <em>${C.contrast(c.onAccent, c.accent).toFixed(2)} : 1</em>`;
   }
   $('#p20-ramps').addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if (b) H.set('accent', b.dataset.acc); });
   $('#p20-ramps').addEventListener('keydown', e => {
@@ -4189,7 +4194,7 @@ html[data-motion="reduced"] .hj-slider.pending .halo{ animation:none }
 .hj-tf-reveal .ic{ transition:transform var(--dur-snappy) var(--ease-snappy) }
 .hj-tf-reveal.pop .ic{ animation:p50-pop var(--dur-snappy) var(--ease-snappy) }
 @keyframes p50-pop{ from{ transform:scale(.6) rotate(-12deg) } }
-.hj-field.is-search{ border-radius:var(--r-pill); padding-left:16px }
+.hj-field.is-search{ border-radius:var(--r-pill); corner-shape:round; padding-left:16px } /* a pill: no squircle */
 .hj-field.is-search:focus-within .hj-tf-lead{ color:var(--accent) }
 .p50-strength{ display:inline-flex; gap:3px }
 .p50-strength i{ width:14px; height:3px; border-radius:2px; background:rgba(var(--fg-rgb),.14); transition:background-color var(--dur-base) var(--ease-out) }
