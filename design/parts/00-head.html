@@ -14,7 +14,8 @@
 /* ==========================================================================
    hanji — base. Every value here is a hanji token, or a declared proposal.
    Colour vars are written per theme by the runtime (#theme-vars) from the
-   same arithmetic as @hanji/core (blend / contrastOn / deriveAccent).
+   same arithmetic as @hanji/core (blend / deriveAccent); the label on the
+   accent is the ink with more contrast (bestInkOn), as in @hanji/tokens.
    ========================================================================== */
 :root{
   /* fallback = paper × scarlet, so the page never paints unthemed */
@@ -423,7 +424,9 @@ html[data-theme="ink"] .hj-surface, html[data-theme="charcoal"] .hj-surface,
   // WCAG relative luminance, for the contrast linter shown in Foundations
   function relLum(hex){ const {r,g,b} = parseHex(hex); const f = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(r)+.7152*f(g)+.0722*f(b); }
   function contrast(a,b){ const A = relLum(a), B = relLum(b); return (Math.max(A,B)+.05)/(Math.min(A,B)+.05); }
-  H.color = { parseHex, toHex, rgba, blend, luminance, contrastOn, contrast, rgbStr };
+  // labels on the accent: near-black or white, whichever reads better (@hanji/tokens bestInkOn)
+  function bestInkOn(hex){ return contrast(hex,'#0b0a09') >= contrast(hex,'#ffffff') ? '#0b0a09' : '#ffffff'; }
+  H.color = { parseHex, toHex, rgba, blend, luminance, contrastOn, bestInkOn, contrast, rgbStr };
 
   /* ---- themes (core/theme/themes.ts) ---- */
   const W = '#ffffff', K = '#000000';
@@ -452,7 +455,7 @@ html[data-theme="ink"] .hj-surface, html[data-theme="charcoal"] .hj-surface,
     const a = accents[accent][tone];
     const s = semantic.success[tone], w = semantic.warning[tone], inf = semantic.info[tone];
     return Object.assign({}, b, {
-      accent:a, onAccent:contrastOn(a), accentSoft:blend(b.bg, a, ACCENT_SOFT_ALPHA),
+      accent:a, onAccent:bestInkOn(a), accentSoft:blend(b.bg, a, ACCENT_SOFT_ALPHA),
       success:s, successSoft:blend(b.bg, s, .14), warning:w, warningSoft:blend(b.bg, w, .16), info:inf, infoSoft:blend(b.bg, inf, .14),
       dangerSoft:blend(b.bg, b.danger, .14), scrim:'#000000', onScrim:'#f4f2ef',
       seal: b.isDark ? '#d23a2e' : '#b5241b',
