@@ -59,7 +59,11 @@ export function luminance(hex: string): number {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
-/** Ink for text drawn on `hex`: near-black above .55 luminance, white below. */
+/**
+ * Ink for text drawn on `hex`: near-black above .55 luminance, white below (@hanji/core's rule).
+ * It can miss 4.5:1 on bright mid-tones — white on #ff5a52 is 3.07:1 — so labels on accent
+ * fills use `bestInkOn`.
+ */
 export function contrastOn(hex: string): string {
   return luminance(hex) > 0.55 ? '#0b0a09' : '#ffffff';
 }

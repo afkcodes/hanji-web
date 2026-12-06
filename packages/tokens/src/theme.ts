@@ -4,6 +4,7 @@ import {
   LIGHT_GROUNDS,
   THEME_ATTRS,
   clashesWithDanger,
+  onAccentInk,
   paperVars,
   springVars,
   textRamp,
@@ -217,7 +218,7 @@ export function createTheme(input: ThemeInput = {}): HanjiTheme {
   else if (t.accent) {
     attributes[THEME_ATTRS.accent] = 'custom';
     set('--hj-accent', ldv(t.accent));
-    set('--hj-on-accent', `light-dark(${bestInkOn(t.accent.light)}, ${bestInkOn(t.accent.dark)})`);
+    set('--hj-on-accent', onAccentInk(t.accent));
   }
   // text-safe stops are measured against the grounds, so they follow a custom accent or paper
   if (customAccent || customPaper) set('--hj-accent-text', text(accent));
@@ -272,14 +273,13 @@ export function createTheme(input: ThemeInput = {}): HanjiTheme {
           message: `The accent is ${fmt(worst)}:1 as text ${ON[m]}. hanji draws accent labels and links with a deepened stop (--hj-accent-text) that reaches 4.5:1; fills keep ${a}.`,
         });
     }
-    if (customAccent) {
-      const on = contrastRatio(bestInkOn(a), a);
-      if (on < 4.5)
-        warnings.push({
-          code: 'on-accent',
-          message: `Labels on accent fills reach only ${fmt(on)}:1 ${ON[m]}. Pick a deeper or lighter ${m} stop so button text reads at 4.5:1.`,
-        });
-    }
+    // labels on accent fills, preset or custom: the ink --hj-on-accent draws them with
+    const on = contrastRatio(bestInkOn(a), a);
+    if (on < 4.5)
+      warnings.push({
+        code: 'on-accent',
+        message: `Labels on accent fills reach only ${fmt(on)}:1 ${ON[m]}. Pick a deeper or lighter ${m} stop so button text reads at 4.5:1.`,
+      });
     if (customPaper)
       for (const p of grounds) {
         const ink = contrastRatio(p.fg, p.bg);
